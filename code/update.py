@@ -14,6 +14,10 @@ standardization has got. It joins three public sources:
   conversion state its tracking dataset keeps for each project, and its issues, which are where
   standardized output is reviewed, are all public on GitHub.
 
+ASH converts into production EMBER, so its projects and issues name production Dandisets. On any
+other archive, such as EMBER's sandbox, whose Dandisets reuse the same IDs, the ASH status is left
+out rather than attached to the wrong Dandisets.
+
 Only what an anonymous reader can already see is published. The API client is tokenless, so its
 listing holds only open Dandisets, and the open check below repeats that rule, so a run that
 holds a credential anyway publishes nothing more. An embargoed Dandiset appears only when ASH
@@ -44,6 +48,8 @@ CHECKED_AT = "dashboard_summaries_checked_at.jsonl"
 #: One S3 connection per worker. A smaller pool makes the surplus workers redo the TLS handshake.
 WORKERS = 8
 
+#: The archive ASH converts into, and the only one whose Dandisets its status describes.
+ASH_ARCHIVE = "ember"
 ASH_PROJECTS_URL = "https://raw.githubusercontent.com/brain-bbqs/bbqs-ash/main/dispatch/projects.json"
 ASH_STATE_URL = "https://raw.githubusercontent.com/brain-bbqs/data-ingest-runner-tracking/records/state/{name}.json"
 ASH_ISSUES_URL = "https://api.github.com/repos/brain-bbqs/bbqs-ash/issues"
@@ -110,8 +116,14 @@ def main() -> None:
         return dandiset_id, summary
 
     def build() -> list[dict]:
-        ash = _read_ash(github)
-        issues = _read_issues(github)
+        if dataset.config.archive == ASH_ARCHIVE:
+            ash = _read_ash(github)
+            issues = _read_issues(github)
+        else:
+            dandi_cache.logger.info(
+                "ASH works on %s, not %s, so the ASH status is left out.", ASH_ARCHIVE, dataset.config.archive
+            )
+            ash, issues = {}, {}
         listing = api_client.paginate("/dandisets/", params={"draft": "true", "empty": "true"})
         open_ids = {entry["identifier"] for entry in listing if entry["embargo_status"] == "OPEN"}
         universe = sorted(open_ids | set(ash))

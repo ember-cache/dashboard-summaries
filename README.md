@@ -2,6 +2,10 @@
 
 A summary of every Dandiset on the [EMBER archive](https://emberarchive.org), one record per Dandiset, for the [BBQS](https://brain-bbqs.org) dashboards.
 
+For now it reads [EMBER's sandbox](https://dandi.sandbox.emberarchive.org), so the dashboard can be built against test data first.
+[`sandbox/`](sandbox/) has a script that fills the sandbox with example Dandisets for that.
+It moves to production EMBER later, as [#2](https://github.com/ember-cache/dashboard-summaries/issues/2) describes.
+
 Each record says what the Dandiset is, what it holds and how far its standardization has got.
 It joins three public sources.
 
@@ -10,6 +14,8 @@ It joins three public sources.
   The asset paths give the subjects, the sessions per subject, the NWB modalities and the BIDS datatypes, without opening any file.
 - **[ASH](https://github.com/brain-bbqs/bbqs-ash)**, the BBQS Automated Standardization Helper, converts each lab's raw uploads (its *incoming* Dandiset) into NWB or BIDS (its *standardized* Dandiset).
   Its project registry, the per-project conversion state kept in its [tracking dataset](https://github.com/brain-bbqs/data-ingest-runner-tracking), and its issues, which are where standardized output is reviewed, give each Dandiset's ingest status.
+  ASH converts into production EMBER, so its status is joined only there.
+  On the sandbox, whose Dandisets reuse the same IDs, `ash` and `issues` are always empty.
 
 Only what an anonymous reader can already see is published.
 An open Dandiset has a full record.
@@ -51,6 +57,7 @@ Dates are as the archive gives them, in UTC.
 | `ash` | One entry per ASH project the Dandiset belongs to: the `project`, its `role` (`incoming` or `standardized`), the `counterpart` Dandiset on the other side, and the project's progress (`sessions_converted`, `sessions_uploaded`, `sessions_pending` waiting on the lab's source data, `sessions_failed` waiting on the conversion code, `upload_pending`, and `last_run`). Empty for a Dandiset ASH does not handle. |
 | `issues` | The ASH issues, open and closed, whose title or description names the Dandiset, with their `number`, `title`, `state` and `url`. |
 
+These two records are from a run against production EMBER.
 An open Dandiset looks like this.
 
 ```json

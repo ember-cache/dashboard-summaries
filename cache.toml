@@ -15,7 +15,11 @@ name = "dashboard-summaries"
 
 # This cache describes the EMBER archive, not DANDI. That one key points `dandi_cache.s3` and
 # `dandi_cache.api` at EMBER's bucket and API, and finds this cache and its image in `ember-cache`.
-archive = "ember"
+#
+# It reads EMBER's sandbox for now, so the BBQS dashboard can be built against test data first.
+# Switching to production EMBER is `archive = "ember"`, and the steps around it are in
+# https://github.com/ember-cache/dashboard-summaries/issues/2.
+archive = "ember-sandbox"
 
 # Declare every derivatives file this cache publishes. Only these reach the `dist` branch, which is
 # what keeps a `testing_`-prefixed smoke-run artifact from ever reaching consumers.
