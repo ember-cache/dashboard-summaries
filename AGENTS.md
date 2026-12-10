@@ -2,8 +2,8 @@
 
 Instructions for AI coding agents working in this repository, whatever the tool (Claude Code, Codex, or others).
 
-Setting up a new cache is the `setup-cache` skill's job (`skills/setup-cache/SKILL.md`), and it is more specific than this file.
-Read it first.
+This cache has been set up.
+The `setup-cache` skill in [`cache-template`](https://github.com/dandi-cache/cache-template) describes the shape it was set up to, and is more specific than this file about it.
 
 ## What belongs in a cache repository
 

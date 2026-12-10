@@ -11,16 +11,21 @@
 #   file_stem  -> the underscored form, so `derivatives/<file_stem>.jsonl`
 #   image      -> ghcr.io/<organization>/<name>
 #   outputs    -> ["<file_stem>.jsonl"]
-name = "<cache-name>"
+name = "dashboard-summaries"
 
-# The archive this cache describes: "dandi" (the default) or "ember". It decides the bucket and API
-# that `dandi_cache.s3` and `dandi_cache.api` read, and the GitHub organization (`dandi-cache` or
-# `ember-cache`) this cache, its image and its inputs are found in. Only an EMBER cache sets it.
-# archive = "ember"
+# This cache describes the EMBER archive, not DANDI. That one key points `dandi_cache.s3` and
+# `dandi_cache.api` at EMBER's bucket and API, and finds this cache and its image in `ember-cache`.
+archive = "ember"
 
 # Declare every derivatives file this cache publishes. Only these reach the `dist` branch, which is
 # what keeps a `testing_`-prefixed smoke-run artifact from ever reaching consumers.
-# outputs = ["<cache_name>.jsonl"]
+#
+# The second is bookkeeping rather than data: when each Dandiset was last read, which is what
+# orders the reads once there are more Dandisets than one run reaches.
+outputs = [
+    "dashboard_summaries.jsonl",
+    "dashboard_summaries_checked_at.jsonl",
+]
 
 # Every output is kept as a Zarr store, `derivatives/<name>.zarr`, that only grows by appending, in
 # plain-text chunks of at most `chunk_bytes` (48 MiB by default, and the longest record an output can
@@ -29,43 +34,24 @@ name = "<cache-name>"
 # chunk_bytes = 50331648
 
 
-# Upstream caches, registered as DataLad input subdatasets and pinned in every run's provenance, so
-# each result records the exact input commits it was computed from.
-#
-# Delete the whole section for a first-in-chain cache that fetches its own inputs over the network;
-# nothing is then pinned, and the container must be able to reach the upstream source at run time.
-# Repeat the section for a cache with more than one input.
-#
-# Only `name` is required. `url`, `path`, `branch` and `file` default to the organization's
-# conventions, and `format` says how `dataset.read_input()` parses the file:
-#   lookup   one single-key object per line, merged into one mapping   (the usual shape)
-#   records  one independent JSON value per line, kept as a list
-#   ids      one bare scalar per line, collected into a set
-[[inputs]]
-name = "<input-cache-name>"
-# branch = "derivatives"
-# format = "lookup"
+# No `[[inputs]]`: this cache is first in its chain. It reads EMBER's API and public bucket, and the
+# public BBQS ASH repository, its tracking dataset and its issues, over the network at run time.
 
 
 # Entry points. `update` always exists and defaults to `code/update.py`; declare extras only when
 # this cache genuinely has one, such as a `refresh` that re-assesses what it already recorded.
 #
-# Declare a `limit`. It is how many items one scheduled run works through, which is how a cache
-# meters itself: running often enough is what clears the backlog, and each run still publishes the
-# complete cache. A limit bounds *work*, never output -- so it is applied when choosing the batch,
-# never to the records on the way out, which would delete the rest of the cache from consumers.
+# The work a run does is a few reads per Dandiset: its API record, its draft metadata and its draft
+# asset manifest. `limit` is how many Dandisets a run reads. It does not bind at the archive's
+# present size, where a run reads every Dandiset in a minute or two, and exists so that a much larger
+# archive is spread across runs rather than outgrowing one. The ASH status is a fixed handful of
+# reads, refreshed for every Dandiset on every run, so it is not metered.
 #
-# `testing_limit` is the same number for `--testing`: the smallest batch that still exercises this
-# operation end to end. Pick it from what one item costs -- two for a cache that streams an NWB
-# file, ten for one that reads a small object. There is no default: without one, `--testing` runs
-# the ordinary batch and changes only where it writes.
-#
-# The one cache that declares no limit is the one with nothing to meter: a filter or a join over
-# inputs already in hand, which does all of its work every run. Say so in a comment here if that
-# is this cache, so the absence reads as a decision.
+# `testing_limit` reads few enough Dandisets to finish in seconds, and enough that the sample
+# usually holds one with assets and one only ASH knows about.
 [operations.update]
-limit = 500
-testing_limit = 2
+limit = 1000
+testing_limit = 10
 
 
 # The published branches describe this repository as a BIDS study dataset, through a
@@ -90,5 +76,6 @@ testing_limit = 2
 #
 # `dandi-cache dataset-description cache.toml` prints what this cache will publish.
 [description]
-title = "<cache-name>"
-authors = ["<Author Name>"]
+title = "dashboard-summaries"
+authors = ["Cody Baker"]
+keywords = ["EMBER", "BBQS"]
