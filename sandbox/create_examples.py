@@ -55,19 +55,20 @@ NIH = {"name": "National Institutes of Health", "identifier": "https://ror.org/0
 #: How every example's title ends. A second run finds the examples it already made by this number.
 SUFFIX = re.compile(r"\(Dashboard Example #(\d+)\)$")
 
-#: Real BBQS award numbers, by example, so the BBQS dashboard can test joining the examples to its
-#: grants. They are written in the different ways contributors write them on the archive.
+#: Invented award numbers, by example, written in the different ways contributors write them on the
+#: archive. They use real NIH institute codes, so the cache reads them as NIH awards, and serials far
+#: above any NIH has issued, so none can be mistaken for a real grant.
 AWARDS = {
-    1: ["1R34DA059723-01"],
-    2: ["U01DA063534; R61MH135106"],
-    3: ["R34 DA 059513"],
-    4: ["U01DA063581"],
-    5: ["R34DA059514, MH138309"],
-    6: ["R34DA061924"],
-    7: ["R34DA061924"],
-    8: ["R61MH135109"],
-    9: ["R61MH135109"],
-    10: ["R61MH135114"],
+    1: ["1R34DA990001-01"],
+    2: ["U01DA990002; R61MH990003"],
+    3: ["R34 DA 990004"],
+    4: ["U01DA990005"],
+    5: ["R34DA990006, MH990007"],
+    6: ["R34DA990008"],
+    7: ["R34DA990008"],
+    8: ["R61MH990009"],
+    9: ["R61MH990009"],
+    10: ["R61MH990010"],
 }
 
 START = datetime.datetime(2026, 3, 2, 9, 30, tzinfo=datetime.UTC)
@@ -444,10 +445,10 @@ def _write_incoming_social(directory: pathlib.Path, /) -> None:
 def _write_standardized_social(directory: pathlib.Path, /) -> None:
     """ASH's BIDS study of the incoming sessions: a raw BIDS dataset under `sourcedata/rawbids/`."""
     random = numpy.random.default_rng(seed=9)
-    _write_bids_root(directory, name="Standardized social behavior", dataset_type="study", award="R61MH135109")
+    _write_bids_root(directory, name="Standardized social behavior", dataset_type="study", award="R61MH990009")
     _write_text(directory / ".bidsignore", "dandiset.yaml\n")
     rawbids = directory / "sourcedata" / "rawbids"
-    _write_bids_root(rawbids, name="Standardized social behavior", dataset_type="raw", award="R61MH135109")
+    _write_bids_root(rawbids, name="Standardized social behavior", dataset_type="raw", award="R61MH990009")
     _write_text(
         rawbids / "participants.tsv", "participant_id\tspecies\tsex\nsub-a\tmus musculus\tM\nsub-b\tmus musculus\tF\n"
     )
@@ -502,20 +503,20 @@ EXAMPLES = [
     ),
     Example(
         number=6,
-        name="Incoming: Example R34DA061924",
+        name="Incoming: Example R34DA990008",
         description="Raw ephys and tracking as the lab uploaded them, one folder per session, before standardization.",
         write=_write_incoming_ephys,
         allow_any_path=True,
     ),
     Example(
         number=7,
-        name="Standardized: Example R34DA061924",
+        name="Standardized: Example R34DA990008",
         description="The NWB conversion of Dashboard Example #06, with one session still to convert.",
         write=_write_standardized_ephys,
     ),
     Example(
         number=8,
-        name="Incoming: Sample R61MH135109",
+        name="Incoming: Sample R61MH990009",
         description=(
             "Hand-scored social behavior as the lab uploaded it, one folder per session, before standardization."
         ),
@@ -524,13 +525,13 @@ EXAMPLES = [
     ),
     Example(
         number=9,
-        name="Standardized: Sample R61MH135109",
+        name="Standardized: Sample R61MH990009",
         description="The BIDS study converted from Dashboard Example #08, with its raw BIDS under sourcedata/rawbids.",
         write=_write_standardized_social,
     ),
     Example(
         number=10,
-        name="Incoming: Sample R61MH135114",
+        name="Incoming: Sample R61MH990010",
         description="A lab's first raw uploads, which have no standardized Dandiset yet.",
         write=_write_incoming_pending,
         allow_any_path=True,
