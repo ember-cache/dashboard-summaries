@@ -1,12 +1,77 @@
-# DANDI Cache: `<cache-name>`
+# EMBER Cache: `dashboard-summaries`
 
-`<A short description of what this cache contains and how it is derived.>`
+A summary of every Dandiset on the [EMBER archive](https://emberarchive.org), one record per Dandiset, for the [BBQS](https://brain-bbqs.org) dashboards.
 
-Updated frequently.
+For now it reads [EMBER's sandbox](https://dandi.sandbox.emberarchive.org), so the dashboard can be built against test data first.
+[`sandbox/`](sandbox/) has a script that fills the sandbox with example Dandisets for that.
+It moves to production EMBER later, as [#2](https://github.com/ember-cache/dashboard-summaries/issues/2) describes.
 
-Primarily for use by developers.
+Each record says what the Dandiset is, what it holds and how far its standardization has got.
+It joins three public sources.
 
-> **Note:** Throughout this template, `<cache-name>` refers to the hyphenated repository name (e.g., `my-cache`) and `<cache_name>` refers to the underscored form used for file and variable names (e.g., `my_cache`).
+- **EMBER's API** says which Dandisets are live and open, and gives each draft's validation status, asset count, size and last change.
+- **EMBER's bucket** holds each open Dandiset's draft metadata (title, contributors, awards, species, approaches) and its asset manifest.
+  The asset paths give the subjects, the sessions per subject, the NWB modalities and the BIDS datatypes, without opening any file.
+- **[ASH](https://github.com/brain-bbqs/bbqs-ash)**, the BBQS Automated Standardization Helper, converts each lab's raw uploads (its *incoming* Dandiset) into NWB or BIDS (its *standardized* Dandiset).
+  Its project registry, the per-project conversion state kept in its [tracking dataset](https://github.com/brain-bbqs/data-ingest-runner-tracking), and its issues, which are where standardized output is reviewed, give each Dandiset's ingest status.
+  ASH converts into production EMBER, so its status is joined only there.
+  On the sandbox, whose Dandisets reuse the same IDs, `ash` and `issues` are always empty.
+
+Only what an anonymous reader can already see is published.
+An open Dandiset has a full record.
+An embargoed one appears only when ASH names it, and then with nothing but its ASH status and issues.
+Dandisets that are deleted, or embargoed and unknown to ASH, do not appear.
+
+Updated daily.
+
+A second output, `dashboard_summaries_checked_at`, records the UTC date each Dandiset was last read.
+It is bookkeeping rather than data.
+It lets a run that cannot reach every Dandiset read the ones it has gone longest without, and at the archive's present size every run reads them all.
+
+
+
+## Fields
+
+The key is the six-digit Dandiset ID.
+Dates are as the archive gives them, in UTC.
+
+| Field | Meaning |
+|---|---|
+| `access` | `open`, or `embargoed` for a Dandiset an anonymous reader cannot open. An embargoed record has only `access`, `ash` and `issues`. |
+| `name` | The draft's title. |
+| `url` | The draft's page on the archive. |
+| `status` | The draft's validation status on the archive, such as `Valid`, `Invalid` or `Published`. |
+| `created` | When the Dandiset was created. |
+| `modified` | When the draft last changed, its metadata or its assets. |
+| `latest_published_version` | The most recent published version, or `null` if there is none. |
+| `contributors` | Every person the metadata names, with their DANDI roles, such as `dcite:ContactPerson`. |
+| `awards` | One entry per award number a contributor gives: its `funder`, the `number` as entered, and for NIH awards the `nih_project` (activity code, institute and serial, such as `R34DA059723`) and the `nih_serial` (institute and serial alone, such as `DA059723`). `nih_project` is `null` when the number omits the activity code. `nih_serial` survives a change of activity code, such as R61 to R33, so it is the steadier key to join on. |
+| `species`, `approaches`, `measurement_techniques`, `variables_measured`, `data_standards` | The archive's own summary of the draft's assets. |
+| `files`, `bytes` | The draft's asset count and total size. |
+| `encoding_formats` | How many assets have each media type, such as `application/x-nwb` or `video/mp4`. |
+| `nwb_modalities` | The modalities NWB file names carry, as `dandi organize` writes them (`ecephys`, `behavior`, `image` and so on). |
+| `bids_datatypes` | The BIDS datatype folders the asset paths use (`beh`, `ieeg`, `micr` and so on). |
+| `subjects` | How many distinct subjects (`sub-` entities) the asset paths name, or `null` if none does. |
+| `sessions` | How many distinct sessions (`ses-` entities within a subject) the asset paths name, or `null` if none does. |
+| `sessions_per_subject` | The `min`, `median` and `max` sessions per subject, over the subjects with sessions, or `null`. |
+| `ash` | One entry per ASH project the Dandiset belongs to: the `project`, its `role` (`incoming` or `standardized`), the `counterpart` Dandiset on the other side, and the project's progress (`sessions_converted`, `sessions_uploaded`, `sessions_pending` waiting on the lab's source data, `sessions_failed` waiting on the conversion code, `upload_pending`, and `last_run`). Empty for a Dandiset ASH does not handle. |
+| `issues` | The ASH issues, open and closed, whose title or description names the Dandiset, with their `number`, `title`, `state` and `url`. |
+
+These two records are from a run against production EMBER.
+An open Dandiset looks like this.
+
+```json
+{"000463": {"access": "open", "name": "Mouse food sniff", "url": "https://dandi.emberarchive.org/dandiset/000463/draft", "status": "Valid", "created": "2025-09-11T19:50:38.044954Z", "modified": "2026-04-30T20:30:16.262319Z", "latest_published_version": null, "contributors": [{"name": "Gao, Mang", "roles": ["dcite:ContactPerson"]}], "awards": [{"funder": "National Institutes of Health", "number": "R34DA059723", "nih_project": "R34DA059723", "nih_serial": "DA059723"}, {"funder": "National Institutes of Health", "number": "R37NS061963", "nih_project": "R37NS061963", "nih_serial": "NS061963"}], "species": ["Mus musculus - House mouse"], "approaches": [], "measurement_techniques": ["analytical technique"], "variables_measured": ["ProcessingModule"], "data_standards": ["Neurodata Without Borders (NWB)"], "files": 3372, "bytes": 3259685026682, "encoding_formats": {"application/x-nwb": 533, "video/avi": 2839}, "nwb_modalities": ["image"], "bids_datatypes": [], "subjects": 51, "sessions": 533, "sessions_per_subject": {"min": 2, "median": 7, "max": 38}, "ash": [], "issues": [{"number": 22, "title": "Packaging review for 000463 (Mouse food sniff - Mang Gao)", "state": "open", "url": "https://github.com/brain-bbqs/bbqs-ash/issues/22"}]}}
+```
+
+An embargoed one that ASH handles looks like this.
+
+```json
+{"000601": {"access": "embargoed", "ash": [{"project": "sanes/big-arena-2024-12", "role": "incoming", "counterpart": "000629", "sessions_converted": 0, "sessions_uploaded": 0, "sessions_pending": 11, "sessions_failed": 0, "upload_pending": false, "last_run": null}], "issues": [{"number": 60, "title": "Sanes BIG_ARENA source data disagrees with sync.csv in 13 sessions", "state": "open", "url": "https://github.com/brain-bbqs/bbqs-ash/issues/60"}]}}
+```
+
+Awards are listed per Dandiset rather than rolled up per award, because an embargoed Dandiset's awards are not public.
+To summarize by award, group the open records on `nih_serial` and join the embargoed ones through the grant links the dashboard already keeps.
 
 
 
@@ -22,30 +87,30 @@ import gzip
 import json
 import urllib.request
 
-url = "https://raw.githubusercontent.com/dandi-cache/<cache-name>/refs/heads/dist/derivatives/<cache_name>.jsonl.gz"
+url = "https://raw.githubusercontent.com/ember-cache/dashboard-summaries/refs/heads/dist/derivatives/dashboard_summaries.jsonl.gz"
 with urllib.request.urlopen(url) as response:
     lines = gzip.decompress(response.read()).decode("utf-8").splitlines()
-<cache_name> = {key: value for line in lines if line for key, value in json.loads(line).items()}
+dashboard_summaries = {key: value for line in lines if line for key, value in json.loads(line).items()}
 ```
 
 ### Save to file
 
 ```bash
-curl https://raw.githubusercontent.com/dandi-cache/<cache-name>/refs/heads/dist/derivatives/<cache_name>.jsonl.gz -o <cache_name>.jsonl.gz
+curl https://raw.githubusercontent.com/ember-cache/dashboard-summaries/refs/heads/dist/derivatives/dashboard_summaries.jsonl.gz -o dashboard_summaries.jsonl.gz
 ```
 
 ### Outputs past 50 MiB
 
-An output whose compressed file would pass 50 MiB, GitHub's warning size for one file, is published instead as a [Zarr](https://zarr.dev/) store, `derivatives/<cache_name>.zarr/`.
+An output whose compressed file would pass 50 MiB, GitHub's warning size for one file, is published instead as a [Zarr](https://zarr.dev/) store, `derivatives/dashboard_summaries.zarr/`.
 Its chunk files are gzip-compressed pieces of the same JSON Lines, each holding whole lines, so list them and read them in order.
 [`valid-nwb-file-to-array-sizes`](https://github.com/dandi-cache/valid-nwb-file-to-array-sizes) is a cache published this way.
 
 ```python
 import gzip, json, urllib.request
 
-chunks = "https://api.github.com/repos/dandi-cache/<cache-name>/contents/derivatives/<cache_name>.zarr/stream/c?ref=dist"
+chunks = "https://api.github.com/repos/ember-cache/dashboard-summaries/contents/derivatives/dashboard_summaries.zarr/stream/c?ref=dist"
 files = sorted((entry["download_url"] for entry in json.load(urllib.request.urlopen(chunks))), key=lambda url: int(url.rsplit("/", 1)[1]))
-<cache_name> = {key: value for url in files for line in gzip.decompress(urllib.request.urlopen(url).read()).decode().splitlines() if line for key, value in json.loads(line).items()}
+dashboard_summaries = {key: value for url in files for line in gzip.decompress(urllib.request.urlopen(url).read()).decode().splitlines() if line for key, value in json.loads(line).items()}
 ```
 
 Any Zarr library can also open the store over HTTP and fetch only the chunks it needs.
@@ -53,7 +118,7 @@ Any Zarr library can also open the store over HTTP and fetch only the chunks it 
 ```python
 import zarr  # pip install "zarr>=3" fsspec aiohttp
 
-url = "https://raw.githubusercontent.com/dandi-cache/<cache-name>/refs/heads/dist/derivatives/<cache_name>.zarr"
+url = "https://raw.githubusercontent.com/ember-cache/dashboard-summaries/refs/heads/dist/derivatives/dashboard_summaries.zarr"
 stream = zarr.open_group(url, mode="r")["stream"]
 first_chunk = stream[: stream.chunks[0]].tobytes().decode("utf-8")
 ```
@@ -65,13 +130,13 @@ first_chunk = stream[: stream.chunks[0]].tobytes().decode("utf-8")
 If you plan on using this cache regularly, clone the `derivatives` branch of this repository:
 
 ```bash
-git clone --branch derivatives https://github.com/dandi-cache/<cache-name>.git
+git clone --branch derivatives https://github.com/ember-cache/dashboard-summaries.git
 ```
 
 Or, if you prefer [DataLad](https://www.datalad.org/):
 
 ```bash
-datalad clone https://github.com/dandi-cache/<cache-name>.git --branch derivatives
+datalad clone https://github.com/ember-cache/dashboard-summaries.git --branch derivatives
 ```
 
 The `derivatives` branch also keeps the log of every update under `logs/`, next to the results it produced.
@@ -81,7 +146,7 @@ Then set up a CRON on your system to pull the latest version of the cache at you
 For example, through `crontab -e`, add:
 
 ```bash
-0 0 * * * git -C /path/to/<cache-name> pull
+0 0 * * * git -C /path/to/dashboard-summaries pull
 ```
 
 This will minimize data overhead by only loading the most recent changes.
@@ -91,8 +156,8 @@ Each output is a store on the `derivatives` branch, where it is the whole log, u
 ```python
 import json, pathlib
 
-chunks = sorted(pathlib.Path("<cache-name>/derivatives/<cache_name>.zarr/stream/c").iterdir(), key=lambda path: int(path.name))
-<cache_name> = {key: value for chunk in chunks for line in chunk.read_text().splitlines() if line for key, value in json.loads(line).items()}
+chunks = sorted(pathlib.Path("dashboard-summaries/derivatives/dashboard_summaries.zarr/stream/c").iterdir(), key=lambda path: int(path.name))
+dashboard_summaries = {key: value for chunk in chunks for line in chunk.read_text().splitlines() if line for key, value in json.loads(line).items()}
 ```
 
 
@@ -106,66 +171,10 @@ import json
 
 import zarr  # zarr>=3, with fsspec and aiohttp to read over HTTP
 
-url = "https://raw.githubusercontent.com/dandi-cache/<cache-name>/derivatives/derivatives/<cache_name>.zarr"
+url = "https://raw.githubusercontent.com/ember-cache/dashboard-summaries/derivatives/derivatives/dashboard_summaries.zarr"
 stream = zarr.open_group(url, mode="r")["stream"]
 lines = stream[:].tobytes().decode("utf-8").splitlines()
-<cache_name> = {key: value for line in lines if line for key, value in json.loads(line).items()}
+dashboard_summaries = {key: value for line in lines if line for key, value in json.loads(line).items()}
 ```
 
-Without Zarr, each chunk is a plain file of whole lines at `derivatives/<cache_name>.zarr/stream/c/<n>`, read in order of `n`.
-
-
-## How it works
-
-This cache is one operation; everything around it is shared.
-The pipeline, the library its update code is written against and the container base image come from [`dandi-cache-utils`](https://github.com/dandi-cache/dandi-cache-utils); the CI that runs them comes from [`dandi-cache-action`](https://github.com/dandi-cache/dandi-cache-action).
-So this repository holds only what makes this cache different from its siblings: `cache.toml` (what it is), `code/update.py` (what it does, per item), `envs/pyproject.toml` (its own dependencies) and a schedule.
-
-It uses three branches:
-
-- **`main`** holds only that: the declaration, the update logic, the runtime container definition, and the two workflows that call the shared actions.
-- [**`derivatives`**](https://github.com/dandi-cache/cache-template/tree/derivatives) is a persistent [DataLad](https://www.datalad.org/) dataset on its own branch.
-  Each update is recorded there with `datalad containers-run`, so every revision carries full provenance of the exact command, the input subdataset commit, the output diff, the runtime container image digest, and the run's own log under `logs/`.
-- **`dist`** is the lightweight publication artifact consumed by downstream users and preferred for one-time downloads.
-  Only the outputs declared in `cache.toml` are published to it.
-
-The processing runs inside a published container image (`ghcr.io/dandi-cache/<cache-name>:latest`) built `FROM` the shared base image.
-That base carries the `dandi_cache_utils` library *and* the orchestration script, which CI extracts from the image and runs on the runner — so the image digest recorded in each run's provenance pins the orchestration and the runtime together, and a recorded run can be reproduced from the digest alone.
-
-The repository is described as a [BIDS study dataset](https://bids-specification.readthedocs.io/en/stable/common-principles.html#study-dataset) via a `dataset_description.json` that the pipeline renders from `cache.toml` onto the published branches (`DatasetType: "study"`).
-Future enhancements may improve the provenance tracking through this mechanism in line with BEP028.
-
-
-
-## Repository setup
-
-After generating a repository from this template, the full setup checklist lives in [`skills/setup-cache/SKILL.md`](skills/setup-cache/SKILL.md): filling in `cache.toml`, choosing an input mode, implementing the per-item operation against `dandi_cache_utils`, and removing the template scaffolding (this section and the **How it works** section above included).
-
-Setting up a cache is filling in a declaration and writing one function.
-If you find yourself writing a pipeline, a logging setup, an argument parser, or a compression step, stop: it already exists in the shared library, and the skill says where.
-
-### Installing the skills
-
-The agent skills under `skills/` are in the open [Agent Skills](https://agentskills.io) format, one versioned [APM](https://microsoft.github.io/apm/) package each, so any coding agent can use them.
-After cloning, install them where agents look for them:
-
-```bash
-pip install apm-cli
-apm install --frozen
-```
-
-This restores `.agents/skills/` and `.claude/skills/` from `apm.lock.yaml`.
-Both directories are generated and ignored by git, so no agent discovers the skills until this has run, although any agent can still read a `SKILL.md` under `skills/` directly (see "Skills" in `AGENTS.md`).
-
-To use the skills from another checkout, add this repository as a Claude Code plugin marketplace:
-
-```text
-/plugin marketplace add dandi-cache/cache-template
-/plugin install dandi-cache@cache-template
-```
-
-### With an AI coding agent
-
-Open a session with your coding agent in the freshly generated repository, install the skills as above, and start from a prompt like:
-
-> Set up this new DANDI cache using the setup-cache skill. The cache should `<describe what this cache computes, where its inputs come from, and how often it should update>`. Open the result as a single setup PR.
+Without Zarr, each chunk is a plain file of whole lines at `derivatives/dashboard_summaries.zarr/stream/c/<n>`, read in order of `n`.

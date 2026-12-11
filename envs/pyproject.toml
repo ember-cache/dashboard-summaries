@@ -14,10 +14,14 @@ name = "cache-environment"
 version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
-    # TODO: add this cache's processing dependencies used by code/update.py.
+    # The GitHub reads of the BBQS ASH registry, tracking dataset and issues. `boto3` and `dandi`,
+    # for EMBER's bucket and API, come with the base image's `dandi-cache-utils[s3,archive]`.
+    "requests",
 ]
 
 [project.optional-dependencies]
 # Only for running outside the container: inside it, the library comes from the base image, and
 # installing it again from git would silently replace the version that image was built with.
-local = ["dandi-cache-utils @ git+https://github.com/dandi-cache/dandi-cache-utils.git"]
+# The extras are the ones the base image installs, without which `dandi_cache.s3` and
+# `dandi_cache.api` cannot import.
+local = ["dandi-cache-utils[s3,archive] @ git+https://github.com/dandi-cache/dandi-cache-utils.git"]
