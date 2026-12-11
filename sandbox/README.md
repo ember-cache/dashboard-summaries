@@ -2,15 +2,28 @@
 
 `create_examples.py` makes a set of example Dandisets on [EMBER's sandbox](https://dandi.sandbox.emberarchive.org), once.
 They give the BBQS dashboard something to be built against while this cache reads the sandbox (see [#2](https://github.com/ember-cache/dashboard-summaries/issues/2)).
-Every file is small and synthetic, and every person is fictional.
+Every title ends in `(Dashboard Example #NN)`, every file is small and synthetic, and every person is fictional.
 
-| Example | What it exercises |
-|---|---|
-| open-field behavior | NWB with the `behavior` modality, three subjects with four sessions each, an award written as `1R34DA059723-01` |
-| chronic hippocampal recordings | NWB with the `ecephys` modality, two subjects with six sessions each over three weeks, two awards in one field (`U01DA063534; R61MH135106`) and a non-NIH funder |
-| dyadic social behavior | BIDS with the `beh` datatype, two subjects with two sessions each, an award written with spaces (`R34 DA 059513`) |
-| embargoed recording | An embargoed Dandiset, which the public summary leaves out |
-| metadata only | A Dandiset with no assets, and an award with no activity code (`MH138309`) |
+They follow the kinds of Dandiset BBQS keeps on EMBER.
+
+- **Publication-ready datasets** (#01 to #05) are NWB or BIDS with full metadata, as a lab would publish them.
+  #01 is published on the sandbox.
+- **ASH's working Dandisets** (#06 to #10) mirror how [ASH](https://github.com/brain-bbqs/bbqs-ash) names and lays them out.
+  `Incoming: <PI> <award>` holds a lab's raw uploads under `sourcedata/raw/`, one folder per session.
+  `Standardized: <PI> <award>` holds what ASH converted them into.
+
+| # | Title | What it exercises |
+|---|---|---|
+| 01 | Open-field behavior | NWB with the `behavior` modality, three subjects with four sessions each, an award written as `1R34DA059723-01`, and a published version |
+| 02 | Chronic hippocampal recordings | NWB with the `ecephys` modality, two subjects with six sessions each over three weeks, two awards in one field (`U01DA063534; R61MH135106`) and a non-NIH funder |
+| 03 | Dyadic social behavior | BIDS with the `beh` datatype, two subjects with two sessions each, an award written with spaces (`R34 DA 059513`) |
+| 04 | Embargoed recording | An embargoed Dandiset, which the public summary leaves out |
+| 05 | Metadata only | A Dandiset with no assets, and an award with no activity code (`MH138309`) |
+| 06 | Incoming: Example R34DA061924 | Raw ephys and tracking files in four session folders, with no subjects or sessions the cache can read from the paths |
+| 07 | Standardized: Example R34DA061924 | The NWB conversion of #06 (`ecephys+behavior`), with three of its four sessions converted |
+| 08 | Incoming: Sample R61MH135109 | Raw hand-scored behavior in three session folders |
+| 09 | Standardized: Sample R61MH135109 | The BIDS study converted from #08, with its raw BIDS dataset under `sourcedata/rawbids/` |
+| 10 | Incoming: Sample R61MH135114 | A lab's first raw uploads, with no standardized Dandiset yet |
 
 The award numbers are real BBQS ones, so the dashboard can test joining the examples to its grants.
 They are in `AWARDS` at the top of the script.
@@ -28,7 +41,9 @@ EMBER_DANDI_SANDBOX_API_KEY=<your key> uv run sandbox/create_examples.py
 The examples belong to the account whose key you use.
 
 Running it again is safe.
-Each example is found by its title among that account's Dandisets, its metadata is set again, and files already uploaded are left alone.
+Each example is found by the number its title ends in, among that account's Dandisets.
+Its metadata is set again, files already uploaded are left alone, and #01 is not published a second time.
+To replace a file that has changed, delete it on the sandbox first.
 
 To build and validate the files without touching the sandbox:
 
@@ -39,4 +54,4 @@ uv run sandbox/create_examples.py --dry-run
 ## Removing them
 
 Delete them from the sandbox's web interface, or with `dandi delete` and each Dandiset's URL.
-Their titles all start with `Dashboard example:`.
+The archive deletes no Dandiset that has a published version, so #01 stays once published.
