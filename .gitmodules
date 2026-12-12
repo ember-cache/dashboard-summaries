@@ -1,3 +1,4 @@
 [submodule "workspace"]
 	path = workspace
-	url = ./workspace
+	url = ../dashboard-summaries.git
+	datalad-url = https://github.com/ember-cache/dashboard-summaries.git
