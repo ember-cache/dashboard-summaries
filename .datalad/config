@@ -1,2 +1,5 @@
 [datalad "dataset"]
 	id = 172e5507-0bbf-4bf7-b67b-2e5ff66fd0b6
+[datalad "containers.pipeline"]
+	image = .datalad/environments/pipeline/image
+	cmdexec = docker run --rm -u \"$(id -u):$(id -g)\" -e HOME=/tmp -v \"$PWD\":/tmp -w /tmp -v \"$PWD/workspace\":/workspace:ro \"$(cat {img})\" {cmd}
