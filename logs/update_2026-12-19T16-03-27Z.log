@@ -1,0 +1,6 @@
+2026-12-19T16:03:27Z INFO Logging to /tmp/logs/update_2026-12-19T16-03-27Z.log.
+2026-12-19T16:03:27Z INFO Update dashboard-summaries (base directory /tmp).
+2026-12-19T16:03:29Z INFO ASH works on ember, not ember-sandbox, so the ASH status is left out.
+2026-12-19T16:03:29Z INFO Reading 17 of 17 Dandisets this run.
+2026-12-19T16:03:30Z INFO Progress: 17 of 17 candidates recorded (100.0%).
+2026-12-19T16:03:30Z INFO Wrote 17 records to /tmp/derivatives/dashboard_summaries.zarr in 0.0 min (peak memory 147 MiB).
